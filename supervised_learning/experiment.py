@@ -61,7 +61,15 @@ def run_experiment(seed=42, output_dir="results"):
     )
 
     linear_rows = []
-    for activation in ("step", "sigmoid", "tanh"):
+    for activation in (
+        "step",
+        "linear",
+        "sigmoid",
+        "tanh",
+        "relu",
+        "leaky_relu",
+        "softsign",
+    ):
         for learning_rate in (0.01, 0.05, 0.10):
             for epochs in (100, 500, 1000):
                 model = NumPyLinearClassifier(

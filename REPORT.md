@@ -33,7 +33,7 @@ The K nearest rows vote. A tie is resolved by the nearest neighbor in the candid
 
 ### Linear classifier
 
-The score is \(z=xw+b\). Step, sigmoid, and tanh activations are evaluated. Sigmoid uses threshold 0.5; tanh uses threshold 0. Step uses threshold 0. Sigmoid and tanh use NumPy gradient descent; step uses a perceptron-style update.
+The score is \(z=xw+b\). Seven activation functions are evaluated: step, linear, sigmoid, tanh, ReLU, leaky ReLU, and softsign. The class thresholds are 0.5 for sigmoid and ReLU, and 0.0 for step, linear, tanh, leaky ReLU, and softsign. Sigmoid, tanh, linear, ReLU, leaky ReLU, and softsign use NumPy MSE-style gradient descent; step uses a perceptron-style update.
 
 ## 3. Fair evaluation
 
@@ -52,6 +52,18 @@ Run `python supervised_learning.py --seed 42 --output-dir results` to populate t
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | KNN | 0.9211 | 0.9024 | 0.8810 | 0.8916 | 0.9315 | 0.9444 | 0.9379 | 0.9170 | 0.9127 | 0.9147 | 68 | 4 | 5 | 37 |
 | Linear | 0.9825 | 1.0000 | 0.9524 | 0.9756 | 0.9730 | 1.0000 | 0.9863 | 0.9865 | 0.9762 | 0.9810 | 72 | 0 | 2 | 40 |
+
+### Seven-activation validation ranking
+
+| Rank | Activation | Learning rate | Epochs | Accuracy | Precision | Recall | F1 |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 1 | Tanh | 0.01 | 100 | 0.9912 | 1.0000 | 0.9767 | 0.9882 |
+| 2 | Sigmoid | 0.01 | 1000 | 0.9825 | 1.0000 | 0.9535 | 0.9762 |
+| 3 | ReLU | 0.01 | 500 | 0.9474 | 1.0000 | 0.8605 | 0.9250 |
+| 4 | Leaky ReLU | 0.01 | 100 | 0.8947 | 0.7818 | 1.0000 | 0.8776 |
+| 5 | Softsign | 0.01 | 100 | 0.8421 | 0.7049 | 1.0000 | 0.8269 |
+| 6 | Linear | 0.01 | 100 | 0.6667 | 0.5309 | 1.0000 | 0.6935 |
+| 7 | Step | 0.01 | 100 | 0.3772 | 0.3772 | 1.0000 | 0.5478 |
 
 The linear model had the stronger test F1 in this split. KNN missed five malignant cases and incorrectly flagged four benign cases; the linear model missed two malignant cases and had no false positives.
 

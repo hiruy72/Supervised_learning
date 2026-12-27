@@ -2,6 +2,8 @@
 
 This project implements and compares NumPy-based K-Nearest Neighbors and a single-unit linear classifier on the scikit-learn Breast Cancer Wisconsin binary dataset. The implementation is split into data/preprocessing, models, metrics, and experiment modules. A small browser dashboard visualizes model-selection and held-out results.
 
+The linear-classifier experiment compares all seven implemented activations: step, linear, sigmoid, tanh, ReLU, leaky ReLU, and softsign.
+
 ## Requirements
 
 - Python 3.10+

@@ -128,3 +128,29 @@ def test_metrics_are_reported():
 def test_metrics_reject_mismatched_lengths():
     with pytest.raises(ValueError, match="same number"):
         classification_metrics(np.array([0, 1]), np.array([0]))
+
+
+@pytest.mark.parametrize(
+    ("activation", "threshold"),
+    [
+        ("step", 0),
+        ("linear", 0),
+        ("sigmoid", 0.5),
+        ("tanh", 0),
+        ("relu", 0.5),
+        ("leaky_relu", 0),
+        ("softsign", 0),
+    ],
+)
+def test_all_activation_outputs_have_binary_predictions(activation, threshold):
+    X = np.array([[-2.0], [-1.0], [1.0], [2.0]])
+    y = np.array([0, 0, 1, 1])
+    model = NumPyLinearClassifier(
+        activation=activation,
+        learning_rate=0.05,
+        epochs=300,
+        seed=1,
+    ).fit(X, y)
+    predictions = model.predict(X)
+    assert predictions.shape == y.shape
+    assert np.isin(predictions, (0, 1)).all()
