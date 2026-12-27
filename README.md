@@ -44,3 +44,12 @@ The 569 examples are split 60% training, 20% validation, and 20% held-out test u
 - `results/`: reproducible validation, held-out test records, and dashboard JSON
 - `REPORT.md`: experiment report and 20-minute presentation outline
 - `Supervised_Learning_From_Scratch.pptx`: 20-minute presentation deck
+
+## GitHub submission status
+
+The project is initialized and committed locally. External publishing was intentionally not performed. Before submission:
+
+1. Create the private repository under the required owner: `yohannes4321`.
+2. Add the trainer or maintainer as a repository collaborator.
+3. Confirm private visibility and access.
+4. Add the remote and push the `main` branch.
