@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <title>Data Preparation · Experiment Lab</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="preprocessing.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero prep-hero">
+      <div class="hero-top">
+        <a class="brand" href="index.html" aria-label="Supervised learning experiment lab home">
+          <span class="brand-mark">SL</span><span>EXPERIMENT LAB</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html">Results</a>
+          <a href="preprocessing.html" aria-current="page">Preprocessing</a>
+          <a href="analysis.html">Model analysis</a>
+        </nav>
+        <span class="run-status"><span class="status-light"></span> DATA PIPELINE</span>
+      </div>
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">BEFORE THE MODELS <span> / </span> DATA PREPARATION</p>
+          <h1>Raw data in.<br><span>Reliable models out.</span></h1>
+          <p class="subtitle">Explore what happens to the dataset, one transparent preprocessing step at a time.</p>
+          <div id="prep-meta" class="meta"></div>
+        </div>
+        <aside class="hero-insight" aria-label="Pipeline overview">
+          <span class="insight-label">PREPROCESSING FLOW</span>
+          <strong>04</strong>
+          <span class="insight-model">visible, checked steps</span>
+          <span class="insight-divider"></span>
+          <span class="insight-note">The test set stays separate from all fitted preprocessing.</span>
+        </aside>
+      </div>
+    </header>
+
+    <section class="panel walkthrough" aria-labelledby="walkthrough-title">
+      <div class="walkthrough-heading">
+        <div>
+          <p class="eyebrow">INTERACTIVE WALKTHROUGH</p>
+          <h2 id="walkthrough-title">From dataset to model-ready features</h2>
+          <p class="section-note">Select a step or move through the pipeline with the controls below.</p>
+        </div>
+        <span id="step-count" class="step-count">STEP 01 / 04</span>
+      </div>
+
+      <nav class="stepper" id="stepper" aria-label="Preprocessing steps">
+        <button type="button" class="step-tab" data-step="0"><span>01</span><b>Load</b></button>
+        <button type="button" class="step-tab" data-step="1"><span>02</span><b>Encode labels</b></button>
+        <button type="button" class="step-tab" data-step="2"><span>03</span><b>Split data</b></button>
+        <button type="button" class="step-tab" data-step="3"><span>04</span><b>Scale features</b></button>
+        <div class="step-track"><span id="step-progress"></span></div>
+      </nav>
+
+      <div class="walkthrough-grid" id="step-panel" aria-live="polite">
+        <section class="step-explainer" id="step-explainer"></section>
+        <section class="step-visual" id="step-visual" aria-label="Step visualization"></section>
+      </div>
+
+      <div class="step-controls">
+        <button type="button" class="step-button secondary" id="previous-step">← Previous</button>
+        <span id="control-caption">Dataset and data quality</span>
+        <button type="button" class="step-button primary" id="next-step">Next step →</button>
+      </div>
+    </section>
+
+    <aside class="pipeline-note">
+      <span class="note-icon">!</span>
+      <p><strong>Why the order matters</strong> Split first, then fit scaling on training rows only. If validation or test statistics influence preprocessing, the evaluation is no longer a clean measure of unseen data.</p>
+    </aside>
+
+    <footer>
+      <span class="footer-mark">SL</span><span>Built with Python + NumPy</span>
+      <span class="footer-separator">·</span><code>results/experiment.json</code>
+    </footer>
+  </main>
+  <script src="preprocessing.js"></script>
+</body>
+</html>

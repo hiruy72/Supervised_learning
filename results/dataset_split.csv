@@ -1,0 +1,2 @@
+seed,dataset,samples,features,positive_class,negative_class,train_size,validation_size,test_size,train_positive_count,validation_positive_count,test_positive_count
+42,Breast Cancer Wisconsin,569,30,malignant,benign,341,114,114,127,43,42

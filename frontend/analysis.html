@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <title>Model Analysis · Experiment Lab</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="analysis.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero analysis-hero">
+      <div class="hero-top">
+        <a class="brand" href="index.html" aria-label="Supervised learning experiment lab home">
+          <span class="brand-mark">SL</span><span>EXPERIMENT LAB</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html">Results</a>
+          <a href="preprocessing.html">Preprocessing</a>
+          <a href="analysis.html" aria-current="page">Model analysis</a>
+        </nav>
+        <span class="run-status"><span class="status-light"></span> MODEL INSIGHTS</span>
+      </div>
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">BEYOND THE SCORE <span> / </span> ERROR · TUNING · BOUNDARIES</p>
+          <h1>See how the models<br><span>make their decisions.</span></h1>
+          <p class="subtitle">Explore held-out mistakes, validation trade-offs, learned weights, and an honest two-feature boundary view.</p>
+          <div id="analysis-meta" class="meta"></div>
+        </div>
+        <aside class="hero-insight" aria-label="Analysis views">
+          <span class="insight-label">MODEL ANALYSIS</span>
+          <strong>04</strong>
+          <span class="insight-model">ways to inspect behavior</span>
+          <span class="insight-divider"></span>
+          <span class="insight-note">Validation plots aid selection. Test errors describe the final full-feature models.</span>
+        </aside>
+      </div>
+    </header>
+
+    <section class="panel" id="error-analysis">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 · ERROR ANALYSIS</p><h2>What did the models get wrong?</h2>
+          <p class="section-note">Each row is a held-out test case misclassified by the selected full 30-feature model.</p></div>
+        <div class="filters">
+          <label for="error-model">Model
+            <select id="error-model"><option value="all">Both models</option><option value="KNN">KNN</option><option value="Linear">Linear</option></select>
+          </label>
+          <label for="error-kind">Mistake
+            <select id="error-kind"><option value="all">All errors</option><option value="False negative">False negatives</option><option value="False positive">False positives</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="error-summary" id="error-summary"></div>
+      <div class="responsive-table" id="error-table"></div>
+      <p class="analysis-note">Rows show the original public dataset row number and two raw features for context. They are not patient identifiers or clinical recommendations.</p>
+    </section>
+
+    <section class="panel" id="tuning-analysis">
+      <p class="eyebrow">02 · VALIDATION EXPERIMENTS</p>
+      <h2>How did settings affect validation scores?</h2>
+      <p class="section-note">These charts use validation results only; the test set does not select a configuration.</p>
+      <div class="tuning-grid">
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <div><h3>KNN · neighbors and distance</h3><p>Each line uses one distance metric.</p></div>
+            <label for="knn-metric">Score
+              <select id="knn-metric"><option value="f1">F1</option><option value="accuracy">Accuracy</option><option value="precision">Precision</option><option value="recall">Recall</option></select>
+            </label>
+          </div>
+          <div class="legend"><span><i class="legend-dot blue-bg"></i>Euclidean</span><span><i class="legend-dot orange-bg"></i>Manhattan</span></div>
+          <canvas id="knn-tuning-chart" aria-label="KNN validation score by K and distance metric" tabindex="0" role="img"></canvas>
+        </article>
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <div><h3>Linear · epochs and activation</h3><p>Compare activations at one learning rate.</p></div>
+            <label for="learning-rate">Rate
+              <select id="learning-rate"></select>
+            </label>
+          </div>
+          <div class="legend"><span><i class="legend-dot blue-bg"></i>Step</span><span><i class="legend-dot orange-bg"></i>Sigmoid</span><span><i class="legend-dot green-bg"></i>Tanh</span></div>
+          <canvas id="linear-tuning-chart" aria-label="Linear validation score by epochs and activation" tabindex="0" role="img"></canvas>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" id="weight-analysis">
+      <p class="eyebrow">03 · LINEAR MODEL</p>
+      <h2>Which features pushed the score?</h2>
+      <p class="section-note">Largest absolute coefficients from the selected model, trained on standardized features.</p>
+      <div class="weight-legend"><span class="weight-key negative"></span>Pushes toward benign <span class="weight-key positive"></span>Pushes toward malignant</div>
+      <div id="weight-chart" class="weight-chart"></div>
+      <p class="analysis-note">Weights show model influence in this fitted linear model. Correlated features can share or distort apparent influence; these values are not causal effects.</p>
+    </section>
+
+    <section class="panel" id="boundary-analysis">
+      <div class="section-heading">
+        <div><p class="eyebrow">04 · DECISION GEOMETRY</p><h2>A two-feature view of the boundary</h2>
+          <p class="section-note">Color shows the visual model's predicted region; dots show held-out cases.</p></div>
+        <label for="boundary-model">Visual model
+          <select id="boundary-model"><option value="knn">KNN</option><option value="linear">Linear</option></select>
+        </label>
+      </div>
+      <div class="boundary-legend"><span><i class="boundary-swatch benign"></i>Benign region / case</span><span><i class="boundary-swatch malignant"></i>Malignant region / case</span><span><b>×</b> visual-model error</span></div>
+      <canvas id="boundary-chart" aria-label="Illustrative decision boundary in two features. Hover a dot for details." tabindex="0" role="img"></canvas>
+      <div class="boundary-warning"><strong>Important:</strong> this is a visualization-only model retrained on two features (mean radius and mean texture), using the selected settings. It is not the final model's 30-feature boundary and does not replace the reported test metrics.</div>
+    </section>
+
+    <footer>
+      <span class="footer-mark">SL</span><span>Built with Python + NumPy</span>
+      <span class="footer-separator">·</span><code>results/experiment.json</code>
+    </footer>
+  </main>
+  <script src="analysis.js"></script>
+</body>
+</html>

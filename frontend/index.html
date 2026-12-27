@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b35">
+  <title>Supervised Learning · Experiment Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <a class="brand" href="index.html" aria-label="Supervised learning experiment lab home">
+          <span class="brand-mark">SL</span><span>EXPERIMENT LAB</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="index.html" aria-current="page">Results</a>
+          <a href="preprocessing.html">Preprocessing</a>
+          <a href="analysis.html">Model analysis</a>
+        </nav>
+        <span class="run-status"><span class="status-light"></span> RUN COMPLETE</span>
+      </div>
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow">SUPERVISED LEARNING <span> / </span> FROM SCRATCH</p>
+          <h1>Two classifiers.<br><span>One fair benchmark.</span></h1>
+          <p class="subtitle">A validation-led comparison of NumPy KNN and a single-unit linear classifier.</p>
+          <div id="dataset-meta" class="meta"></div>
+        </div>
+        <aside id="hero-insight" class="hero-insight" aria-label="Experiment highlight"></aside>
+      </div>
+    </header>
+
+    <section class="cards" id="summary-cards" aria-label="Held-out test model summaries"></section>
+
+    <section class="panel" id="validation">
+      <div class="section-heading">
+        <div><p class="eyebrow">01 · MODEL SELECTION</p><h2>Validation experiments</h2>
+          <p class="section-note">Compare the selected configurations with their final test scores.</p></div>
+        <label for="metric-select">Compare by
+          <select id="metric-select">
+            <option value="f1">F1 score</option>
+            <option value="accuracy">Accuracy</option>
+            <option value="precision">Precision</option>
+            <option value="recall">Recall</option>
+          </select>
+        </label>
+      </div>
+      <div class="chart-legend"><span><i class="dot blue"></i>Validation</span><span><i class="dot orange"></i>Held-out test</span></div>
+      <canvas id="validation-chart" aria-label="Validation and test scores. Hover over a bar for details, or use arrow keys." tabindex="0" role="img"></canvas>
+      <div class="table-grid">
+        <div class="table-section"><h3><span class="model-dot blue-bg"></span>KNN <small>Distance × neighbors</small></h3><div id="knn-table"></div></div>
+        <div class="table-section"><h3><span class="model-dot orange-bg"></span>Linear <small>Activation × training</small></h3><div id="linear-table"></div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="results">
+      <p class="eyebrow">02 · FINAL EVALUATION</p>
+      <h2>Held-out test results</h2>
+      <p class="section-note">The test split was not used to choose model settings.</p>
+      <div id="test-table"></div>
+      <div class="matrix-grid" id="matrices"></div>
+      <p class="footnote"><span class="footnote-mark">i</span> Positive class: malignant. Confusion matrices show actual rows and predicted columns.</p>
+    </section>
+    <footer><span class="footer-mark">SL</span><span>Built with Python + NumPy</span><span class="footer-separator">·</span><code>results/experiment.json</code></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
