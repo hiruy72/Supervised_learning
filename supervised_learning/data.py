@@ -1,6 +1,6 @@
 import numpy as np
 from sklearn.datasets import load_breast_cancer
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedKFold, train_test_split
 
 
 def _feature_matrix(X):
@@ -168,6 +168,83 @@ def stratified_split(X, y, seed=42, train_size=0.60, val_size=0.20, return_indic
             test_indices,
         )
     return X_train, X_val, X_test, y_train, y_val, y_test
+
+
+def stratified_holdout_split(X, y, seed=42, test_size=0.20, return_indices=False):
+    """Create a stratified development/test split for cross-validation."""
+    features = _feature_matrix(X)
+    labels = _binary_labels(y, len(features))
+    source_indices = np.arange(len(features))
+
+    if isinstance(seed, (bool, np.bool_)) or not isinstance(seed, (int, np.integer)):
+        raise ValueError("seed must be an integer between 0 and 2**32 - 1")
+    if not 0 <= seed <= 2**32 - 1:
+        raise ValueError("seed must be an integer between 0 and 2**32 - 1")
+
+    try:
+        test_size = float(test_size)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("test_size must be a numeric proportion") from exc
+    if not np.isfinite(test_size) or test_size <= 0 or test_size >= 1:
+        raise ValueError("test_size must be a finite proportion strictly between 0 and 1")
+
+    try:
+        (
+            X_development,
+            X_test,
+            y_development,
+            y_test,
+            development_indices,
+            test_indices,
+        ) = train_test_split(
+            features,
+            labels,
+            source_indices,
+            test_size=test_size,
+            random_state=int(seed),
+            stratify=labels,
+        )
+    except ValueError as exc:
+        raise ValueError(
+            "These class counts and test_size cannot produce stratified "
+            "development and test sets containing both classes"
+        ) from exc
+
+    if np.unique(y_development).size != 2 or np.unique(y_test).size != 2:
+        raise ValueError("Both the development and test splits must contain both classes")
+
+    if return_indices:
+        return (
+            X_development,
+            X_test,
+            y_development,
+            y_test,
+            development_indices,
+            test_indices,
+        )
+    return X_development, X_test, y_development, y_test
+
+
+def stratified_folds(X, y, seed=42, n_splits=5):
+    """Return reproducible stratified K-fold row indices."""
+    features = _feature_matrix(X)
+    labels = _binary_labels(y, len(features))
+
+    if isinstance(seed, (bool, np.bool_)) or not isinstance(seed, (int, np.integer)):
+        raise ValueError("seed must be an integer between 0 and 2**32 - 1")
+    if not 0 <= seed <= 2**32 - 1:
+        raise ValueError("seed must be an integer between 0 and 2**32 - 1")
+    if isinstance(n_splits, (bool, np.bool_)) or not isinstance(n_splits, (int, np.integer)):
+        raise ValueError("n_splits must be an integer")
+    if n_splits < 2:
+        raise ValueError("n_splits must be at least 2")
+
+    splitter = StratifiedKFold(
+        n_splits=int(n_splits),
+        shuffle=True,
+        random_state=int(seed),
+    )
+    return list(splitter.split(features, labels))
 
 
 def load_dataset():

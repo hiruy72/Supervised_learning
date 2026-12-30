@@ -183,9 +183,17 @@ function renderLinearTuning() {
   const rate = Number(document.getElementById("learning-rate").value);
   const rows = experiment.linear_validation.filter((row) => row.learning_rate === rate);
   const epochs = [...new Set(rows.map((row) => row.epochs))].sort((a, b) => a - b);
-  const colors = { step: "#536df1", sigmoid: "#ef8954", tanh: "#4bb891" };
+  const colors = {
+    step: "#536df1",
+    linear: "#9a74c8",
+    sigmoid: "#ef8954",
+    tanh: "#4bb891",
+    relu: "#d2a52b",
+    leaky_relu: "#3ea6b2",
+    softsign: "#ba668e",
+  };
   const series = Object.keys(colors).map((activation) => ({
-    name: titleCase(activation),
+    name: titleCase(activation.replaceAll("_", " ")),
     color: colors[activation],
     values: epochs.map((epoch) => ({
       value: rows.find((row) => row.activation === activation && row.epochs === epoch).f1,
@@ -195,7 +203,129 @@ function renderLinearTuning() {
 }
 
 function titleCase(value) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
+  return value.split(" ").map((word) =>
+    word ? word.charAt(0).toUpperCase() + word.slice(1) : ""
+  ).join(" ");
+}
+
+function drawActivationGraph(ranked, rows, thresholds) {
+  const canvas = document.getElementById("activation-rank-chart");
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (!width || !height) return;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const context = canvas.getContext("2d");
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+  const padding = { top: 22, right: 18, bottom: 52, left: 42 };
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const maxValue = 1;
+  const colors = ["#536df1", "#ef8954", "#4bb891", "#d2a52b", "#3ea6b2", "#ba668e", "#9a74c8"];
+  const slotWidth = plotWidth / ranked.length;
+  const barWidth = Math.min(48, slotWidth * 0.58);
+  const bars = [];
+
+  context.clearRect(0, 0, width, height);
+  context.font = "9px system-ui";
+  context.textAlign = "right";
+  context.fillStyle = "#8994a6";
+  context.strokeStyle = "#e9edf3";
+  for (let tick = 0; tick <= 5; tick += 1) {
+    const value = tick / 5;
+    const y = padding.top + plotHeight * (1 - value);
+    context.beginPath();
+    context.moveTo(padding.left, y);
+    context.lineTo(width - padding.right, y);
+    context.stroke();
+    context.fillText(value.toFixed(1), padding.left - 7, y + 3);
+  }
+
+  ranked.forEach((activation, index) => {
+    const value = rows[activation].f1;
+    const barHeight = plotHeight * value / maxValue;
+    const x = padding.left + slotWidth * index + (slotWidth - barWidth) / 2;
+    const y = padding.top + plotHeight - barHeight;
+    bars.push({ x, y, width: barWidth, height: barHeight, activation, value });
+
+    context.fillStyle = colors[index];
+    context.beginPath();
+    context.roundRect(x, y, barWidth, barHeight, 5);
+    context.fill();
+
+    context.fillStyle = "#46536a";
+    context.font = "10px system-ui";
+    context.textAlign = "center";
+    context.fillText(Number(value).toFixed(3), x + barWidth / 2, y - 7);
+    context.fillStyle = "#68768a";
+    context.font = "8px system-ui";
+    context.fillText(titleCase(activation.replaceAll("_", " ")), x + barWidth / 2, height - 31);
+    context.fillText(`threshold ${thresholds[activation]}`, x + barWidth / 2, height - 17);
+  });
+
+}
+
+function renderActivationComparison() {
+  const thresholds = {
+    step: "0.0",
+    linear: "0.0",
+    sigmoid: "0.5",
+    tanh: "0.0",
+    relu: "0.5",
+    leaky_relu: "0.0",
+    softsign: "0.0",
+  };
+  const strengths = {
+    step: "Hard binary choice",
+    linear: "Preserves raw signed score",
+    sigmoid: "Smooth 0–1 confidence",
+    tanh: "Zero-centered smooth output",
+    relu: "Sparse positive output",
+    leaky_relu: "Keeps a small negative slope",
+    softsign: "Smooth bounded output",
+  };
+  const limitations = {
+    step: "No smooth gradient",
+    linear: "No bounded activation",
+    sigmoid: "Can saturate at extremes",
+    tanh: "Can saturate at extremes",
+    relu: "Negative values become zero",
+    leaky_relu: "Leak slope is fixed",
+    softsign: "Slower saturation than tanh",
+  };
+  const rows = {};
+  experiment.linear_validation.forEach((row) => {
+    if (!rows[row.activation] ||
+        row.f1 > rows[row.activation].f1 ||
+        (row.f1 === rows[row.activation].f1 &&
+         row.accuracy > rows[row.activation].accuracy)) {
+      rows[row.activation] = row;
+    }
+  });
+  const ranked = Object.keys(rows).sort((left, right) =>
+    rows[right].f1 - rows[left].f1 ||
+    rows[right].accuracy - rows[left].accuracy
+  );
+  drawActivationGraph(ranked, rows, thresholds);
+  document.getElementById("activation-table").innerHTML = `
+    <table>
+      <thead><tr><th>Rank</th><th>Activation</th><th>Threshold</th><th>Best setting</th><th>Validation F1</th><th>Accuracy</th><th>Main strength</th><th>Main limitation</th></tr></thead>
+      <tbody>${ranked.map((activation, index) => {
+        const row = rows[activation];
+        return `<tr class="${index < 3 ? "selected" : ""}">
+          <td>${index + 1}</td>
+          <td>${titleCase(activation.replaceAll("_", " "))}</td>
+          <td>${thresholds[activation]}</td>
+          <td>η ${row.learning_rate} · ${row.epochs} epochs</td>
+          <td>${Number(row.f1).toFixed(4)}</td>
+          <td>${Number(row.accuracy).toFixed(4)}</td>
+          <td>${strengths[activation]}</td>
+          <td>${limitations[activation]}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>`;
 }
 
 function renderWeights() {
@@ -367,6 +497,7 @@ function render(data) {
   document.getElementById("learning-rate").addEventListener("change", renderLinearTuning);
   renderKnnTuning();
   renderLinearTuning();
+  renderActivationComparison();
   renderWeights();
 
   document.getElementById("boundary-model").addEventListener("change", drawBoundary);
@@ -374,6 +505,7 @@ function render(data) {
   window.addEventListener("resize", () => {
     renderKnnTuning();
     renderLinearTuning();
+    renderActivationComparison();
     drawBoundary();
   });
 }

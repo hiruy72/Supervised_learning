@@ -5,7 +5,12 @@ from pathlib import Path
 
 import numpy as np
 
-from supervised_learning.data import StandardScalerNumPy, load_dataset, stratified_split
+from supervised_learning.data import (
+    StandardScalerNumPy,
+    load_dataset,
+    stratified_folds,
+    stratified_holdout_split,
+)
 from supervised_learning.metrics import classification_metrics
 from supervised_learning.models import NumPyKNN, NumPyLinearClassifier
 
@@ -21,46 +26,88 @@ def write_csv(path, fieldnames, rows):
 def run_experiment(seed=42, output_dir="results"):
     data = load_dataset()
     (
-        X_train,
-        X_val,
+        X_development,
         X_test,
-        y_train,
-        y_val,
+        y_development,
         y_test,
-        _,
-        _,
+        development_indices,
         test_indices,
-    ) = stratified_split(
-        data.data, data.target, seed=seed, return_indices=True
+    ) = stratified_holdout_split(
+        data.data,
+        data.target,
+        seed=seed,
+        test_size=0.20,
+        return_indices=True,
     )
-    X_train_raw = X_train.copy()
+    X_development_raw = X_development.copy()
     X_test_raw = X_test.copy()
-    scaler = StandardScalerNumPy().fit(X_train)
-    X_train, X_val, X_test = (
-        scaler.transform(X_train),
-        scaler.transform(X_val),
-        scaler.transform(X_test),
+    folds = stratified_folds(
+        X_development,
+        y_development,
+        seed=seed,
+        n_splits=5,
     )
 
-    knn_rows = []
+    knn_fold_metrics = {}
     for metric in ("euclidean", "manhattan"):
         for k in (1, 3, 5, 7, 9, 11, 15, 21):
-            model = NumPyKNN(k=k, metric=metric).fit(X_train, y_train)
-            metrics = classification_metrics(y_val, model.predict(X_val))
-            knn_rows.append({
-                "metric": metric,
-                "k": k,
-                "accuracy": round(metrics["accuracy"], 6),
-                "precision": round(metrics["precision"], 6),
-                "recall": round(metrics["recall"], 6),
-                "f1": round(metrics["f1"], 6),
-            })
-    best_knn_row = max(knn_rows, key=lambda row: (row["f1"], row["accuracy"]))
-    best_knn = NumPyKNN(k=best_knn_row["k"], metric=best_knn_row["metric"]).fit(
-        X_train, y_train
-    )
+            knn_fold_metrics[(metric, k)] = []
 
-    linear_rows = []
+    for train_indices, validation_indices in folds:
+        fold_scaler = StandardScalerNumPy().fit(
+            X_development[train_indices]
+        )
+        X_fold_train = fold_scaler.transform(X_development[train_indices])
+        X_fold_validation = fold_scaler.transform(
+            X_development[validation_indices]
+        )
+        y_fold_train = y_development[train_indices]
+        y_fold_validation = y_development[validation_indices]
+
+        for (metric, k) in knn_fold_metrics:
+            model = NumPyKNN(k=k, metric=metric).fit(
+                X_fold_train,
+                y_fold_train,
+            )
+            fold_metrics = classification_metrics(
+                y_fold_validation,
+                model.predict(X_fold_validation),
+            )
+            knn_fold_metrics[(metric, k)].append(fold_metrics)
+
+    knn_rows = []
+    for (metric, k), fold_results in knn_fold_metrics.items():
+        knn_rows.append({
+            "metric": metric,
+            "k": k,
+            "accuracy": round(
+                float(np.mean([item["accuracy"] for item in fold_results])), 6
+            ),
+            "accuracy_std": round(
+                float(np.std([item["accuracy"] for item in fold_results])), 6
+            ),
+            "precision": round(
+                float(np.mean([item["precision"] for item in fold_results])), 6
+            ),
+            "precision_std": round(
+                float(np.std([item["precision"] for item in fold_results])), 6
+            ),
+            "recall": round(
+                float(np.mean([item["recall"] for item in fold_results])), 6
+            ),
+            "recall_std": round(
+                float(np.std([item["recall"] for item in fold_results])), 6
+            ),
+            "f1": round(
+                float(np.mean([item["f1"] for item in fold_results])), 6
+            ),
+            "f1_std": round(
+                float(np.std([item["f1"] for item in fold_results])), 6
+            ),
+        })
+    best_knn_row = max(knn_rows, key=lambda row: (row["f1"], row["accuracy"]))
+
+    linear_fold_metrics = {}
     for activation in (
         "step",
         "linear",
@@ -72,23 +119,83 @@ def run_experiment(seed=42, output_dir="results"):
     ):
         for learning_rate in (0.01, 0.05, 0.10):
             for epochs in (100, 500, 1000):
-                model = NumPyLinearClassifier(
-                    activation=activation,
-                    learning_rate=learning_rate,
-                    epochs=epochs,
-                    seed=seed,
-                ).fit(X_train, y_train)
-                metrics = classification_metrics(y_val, model.predict(X_val))
-                linear_rows.append({
-                    "activation": activation,
-                    "learning_rate": learning_rate,
-                    "epochs": epochs,
-                    "accuracy": round(metrics["accuracy"], 6),
-                    "precision": round(metrics["precision"], 6),
-                    "recall": round(metrics["recall"], 6),
-                    "f1": round(metrics["f1"], 6),
-                })
+                linear_fold_metrics[(activation, learning_rate, epochs)] = []
+
+    for train_indices, validation_indices in folds:
+        fold_scaler = StandardScalerNumPy().fit(
+            X_development[train_indices]
+        )
+        X_fold_train = fold_scaler.transform(X_development[train_indices])
+        X_fold_validation = fold_scaler.transform(
+            X_development[validation_indices]
+        )
+        y_fold_train = y_development[train_indices]
+        y_fold_validation = y_development[validation_indices]
+
+        for (
+            activation,
+            learning_rate,
+            epochs,
+        ) in linear_fold_metrics:
+            model = NumPyLinearClassifier(
+                activation=activation,
+                learning_rate=learning_rate,
+                epochs=epochs,
+                seed=seed,
+            ).fit(X_fold_train, y_fold_train)
+            fold_metrics = classification_metrics(
+                y_fold_validation,
+                model.predict(X_fold_validation),
+            )
+            linear_fold_metrics[
+                (activation, learning_rate, epochs)
+            ].append(fold_metrics)
+
+    linear_rows = []
+    for (
+        activation,
+        learning_rate,
+        epochs,
+    ), fold_results in linear_fold_metrics.items():
+        linear_rows.append({
+            "activation": activation,
+            "learning_rate": learning_rate,
+            "epochs": epochs,
+            "accuracy": round(
+                float(np.mean([item["accuracy"] for item in fold_results])), 6
+            ),
+            "accuracy_std": round(
+                float(np.std([item["accuracy"] for item in fold_results])), 6
+            ),
+            "precision": round(
+                float(np.mean([item["precision"] for item in fold_results])), 6
+            ),
+            "precision_std": round(
+                float(np.std([item["precision"] for item in fold_results])), 6
+            ),
+            "recall": round(
+                float(np.mean([item["recall"] for item in fold_results])), 6
+            ),
+            "recall_std": round(
+                float(np.std([item["recall"] for item in fold_results])), 6
+            ),
+            "f1": round(
+                float(np.mean([item["f1"] for item in fold_results])), 6
+            ),
+            "f1_std": round(
+                float(np.std([item["f1"] for item in fold_results])), 6
+            ),
+        })
     best_linear_row = max(linear_rows, key=lambda row: (row["f1"], row["accuracy"]))
+
+    scaler = StandardScalerNumPy().fit(X_development)
+    X_train = scaler.transform(X_development)
+    X_test = scaler.transform(X_test)
+    y_train = y_development
+
+    best_knn = NumPyKNN(k=best_knn_row["k"], metric=best_knn_row["metric"]).fit(
+        X_train, y_train
+    )
     best_linear = NumPyLinearClassifier(
         activation=best_linear_row["activation"],
         learning_rate=best_linear_row["learning_rate"],
@@ -114,13 +221,16 @@ def run_experiment(seed=42, output_dir="results"):
         "dataset": "Breast Cancer Wisconsin",
         "samples": len(data.target),
         "features": data.data.shape[1],
+        "cross_validation_folds": len(folds),
         "positive_class": str(data.target_names[1]),
         "negative_class": str(data.target_names[0]),
-        "train_size": len(y_train),
-        "validation_size": len(y_val),
+        "train_size": len(y_development),
+        "validation_size": len(folds),
         "test_size": len(y_test),
-        "train_positive_count": int(y_train.sum()),
-        "validation_positive_count": int(y_val.sum()),
+        "train_positive_count": int(y_development.sum()),
+        "validation_positive_count": int(np.mean([
+            int(y_development[val_indices].sum()) for _, val_indices in folds
+        ])),
         "test_positive_count": int(y_test.sum()),
     }
     split_counts = [
@@ -131,15 +241,14 @@ def run_experiment(seed=42, output_dir="results"):
             "malignant": int(np.count_nonzero(labels == 1)),
         }
         for name, labels in (
-            ("Training", y_train),
-            ("Validation", y_val),
+            ("Development", y_development),
             ("Test", y_test),
         )
     ]
     scaling_examples = [
         {
             "feature": str(data.feature_names[index]),
-            "raw_value": float(X_train_raw[0, index]),
+            "raw_value": float(X_development_raw[0, index]),
             "training_mean": float(scaler.mean[index]),
             "training_std": float(scaler.scale[index]),
             "standardized_value": float(X_train[0, index]),
@@ -150,6 +259,7 @@ def run_experiment(seed=42, output_dir="results"):
         "rows": int(data.data.shape[0]),
         "features": int(data.data.shape[1]),
         "feature_matrix_shape": [int(data.data.shape[0]), int(data.data.shape[1])],
+        "cross_validation_folds": len(folds),
         "class_mapping": class_mapping,
         "class_counts": {
             "benign": int(np.count_nonzero(data.target == 0)),
@@ -167,7 +277,6 @@ def run_experiment(seed=42, output_dir="results"):
     view_feature_names = ("mean radius", "mean texture")
     view_feature_indices = [feature_names.index(name) for name in view_feature_names]
     X_train_view = X_train[:, view_feature_indices]
-    X_val_view = X_val[:, view_feature_indices]
     X_test_view = X_test[:, view_feature_indices]
     knn_view = NumPyKNN(
         k=best_knn_row["k"], metric=best_knn_row["metric"]
@@ -179,7 +288,7 @@ def run_experiment(seed=42, output_dir="results"):
         seed=seed,
     ).fit(X_train_view, y_train)
 
-    view_points = np.concatenate((X_train_view, X_val_view, X_test_view), axis=0)
+    view_points = np.concatenate((X_train_view, X_test_view), axis=0)
     view_min = view_points.min(axis=0)
     view_max = view_points.max(axis=0)
     view_padding = np.maximum((view_max - view_min) * 0.08, 0.1)
@@ -251,9 +360,21 @@ def run_experiment(seed=42, output_dir="results"):
 
     output = Path(output_dir)
     write_csv(output / "knn_validation.csv",
-              ["metric", "k", "accuracy", "precision", "recall", "f1"], knn_rows)
+              [
+                  "metric", "k",
+                  "accuracy", "accuracy_std",
+                  "precision", "precision_std",
+                  "recall", "recall_std",
+                  "f1", "f1_std",
+              ], knn_rows)
     write_csv(output / "linear_validation.csv",
-              ["activation", "learning_rate", "epochs", "accuracy", "precision", "recall", "f1"],
+              [
+                  "activation", "learning_rate", "epochs",
+                  "accuracy", "accuracy_std",
+                  "precision", "precision_std",
+                  "recall", "recall_std",
+                  "f1", "f1_std",
+              ],
               linear_rows)
     write_csv(output / "dataset_split.csv", list(split.keys()), [split])
     test_rows = [

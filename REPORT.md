@@ -4,14 +4,14 @@
 
 The task is binary classification of the Breast Cancer Wisconsin dataset. It contains 569 examples, 30 numeric features, and two classes. Labels are remapped explicitly to `0 = benign` and `1 = malignant`; malignant is the positive class for all reported metrics and confusion matrices. The fixed seed is 42.
 
-The split is 60% training, 20% validation, and 20% held-out test. Inputs, labels, random seed, split ratios, and minimum class counts are checked before splitting. Stratification preserves both labels across all three partitions. The test set is used once, after validation selects settings.
+The split is 80% development and 20% held-out test. The development portion is evaluated with stratified five-fold cross-validation. Inputs, labels, random seed, split ratios, and minimum class counts are checked before splitting. Stratification preserves both labels in the held-out partition and in every cross-validation fold. The test set is used once, after cross-validation selects settings.
 
 Preprocessing proceeds in four steps:
 
 1. Load the bundled dataset and remap the dataset's native class IDs so malignant is `1`.
 2. Validate that features are a finite, real-valued 2D matrix and labels are aligned, one-dimensional binary values with both classes present.
-3. Stratify into train, validation, and test subsets using seed 42. Invalid ratios and splits too small to include both classes fail with a clear error.
-4. Fit a population-standard-deviation scaler on training rows only. Constant training features use a scale of `1`, and those same training means/scales transform validation and test rows. The scaler rejects use before fitting, mismatched feature counts, non-finite inputs, and non-finite results.
+3. Stratify into 80% development and 20% held-out test subsets using seed 42. Invalid ratios and splits too small to include both classes fail with a clear error.
+4. Inside each of five stratified folds, fit a population-standard-deviation scaler on that fold's training rows only. Constant training features use a scale of `1`, and fold-specific means/scales transform only that fold's validation rows. After setting selection, fit once on all development rows and transform the held-out test rows.
 
 ## 2. Methods
 
@@ -37,10 +37,10 @@ The score is \(z=xw+b\). Seven activation functions are evaluated: step, linear,
 
 ## 3. Fair evaluation
 
-- Training-only scaling statistics
+- Fold-training-only scaling statistics
 - Fixed 42 seed
-- Stratified split
-- Validation used for K, distance, activation, learning rate, and epoch selection
+- 80/20 stratified development/test split
+- Stratified five-fold cross-validation used for K, distance, activation, learning rate, and epoch selection
 - Held-out test used once
 - Accuracy, precision, recall, F1, and confusion matrix
 

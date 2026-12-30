@@ -79,14 +79,35 @@
               <select id="learning-rate"></select>
             </label>
           </div>
-          <div class="legend"><span><i class="legend-dot blue-bg"></i>Step</span><span><i class="legend-dot orange-bg"></i>Sigmoid</span><span><i class="legend-dot green-bg"></i>Tanh</span></div>
+          <div class="legend">
+            <span><i class="legend-dot blue-bg"></i>Step</span>
+            <span><i class="legend-dot purple-bg"></i>Linear</span>
+            <span><i class="legend-dot orange-bg"></i>Sigmoid</span>
+            <span><i class="legend-dot green-bg"></i>Tanh</span>
+            <span><i class="legend-dot yellow-bg"></i>ReLU</span>
+            <span><i class="legend-dot teal-bg"></i>Leaky ReLU</span>
+            <span><i class="legend-dot pink-bg"></i>Softsign</span>
+          </div>
           <canvas id="linear-tuning-chart" aria-label="Linear validation score by epochs and activation" tabindex="0" role="img"></canvas>
         </article>
       </div>
     </section>
 
+    <section class="panel" id="activation-comparison">
+      <p class="eyebrow">03 · ACTIVATION COMPARISON</p>
+      <h2>Which output mapping and threshold worked best?</h2>
+      <p class="section-note">The table compares all seven implemented activations. Best configurations are ranked using validation F1, then accuracy.</p>
+      <canvas id="activation-rank-chart" aria-label="Bar chart comparing the best validation F1 score for each activation" tabindex="0" role="img"></canvas>
+      <div class="responsive-table" id="activation-table"></div>
+      <div class="activation-strengths">
+        <article><span>1st · Tanh</span><strong>Best overall</strong><p>Strong smooth boundary, zero-centered output, and the highest validation F1.</p></article>
+        <article><span>2nd · Sigmoid</span><strong>Interpretable probability</strong><p>Top results remained strong and sigmoid scores can be read as positive-class confidence.</p></article>
+        <article><span>3rd · ReLU</span><strong>Simple sparse output</strong><p>Good validation performance, but negative scores are discarded and can hurt gradient flow.</p></article>
+      </div>
+    </section>
+
     <section class="panel" id="weight-analysis">
-      <p class="eyebrow">03 · LINEAR MODEL</p>
+      <p class="eyebrow">04 · LINEAR MODEL</p>
       <h2>Which features pushed the score?</h2>
       <p class="section-note">Largest absolute coefficients from the selected model, trained on standardized features.</p>
       <div class="weight-legend"><span class="weight-key negative"></span>Pushes toward benign <span class="weight-key positive"></span>Pushes toward malignant</div>
@@ -96,7 +117,7 @@
 
     <section class="panel" id="boundary-analysis">
       <div class="section-heading">
-        <div><p class="eyebrow">04 · DECISION GEOMETRY</p><h2>A two-feature view of the boundary</h2>
+        <div><p class="eyebrow">05 · DECISION GEOMETRY</p><h2>A two-feature view of the boundary</h2>
           <p class="section-note">Color shows the visual model's predicted region; dots show held-out cases.</p></div>
         <label for="boundary-model">Visual model
           <select id="boundary-model"><option value="knn">KNN</option><option value="linear">Linear</option></select>

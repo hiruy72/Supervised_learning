@@ -34,7 +34,22 @@
 .legend-dot.blue-bg { background: #536df1; box-shadow: none; }
 .legend-dot.orange-bg { background: #ef8954; box-shadow: none; }
 .legend-dot.green-bg { background: #4bb891; }
+.legend-dot.purple-bg { background: #9a74c8; }
+.legend-dot.yellow-bg { background: #d2a52b; }
+.legend-dot.teal-bg { background: #3ea6b2; }
+.legend-dot.pink-bg { background: #ba668e; }
 .chart-card canvas { height: 220px; margin-top: 3px; cursor: crosshair; }
+
+.activation-strengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.activation-strengths article { padding: 14px; border: 1px solid #edf0f5; border-radius: 9px; background: #fafbfe; }
+.activation-strengths article span { display: block; color: #536df1; font-size: 9px; font-weight: 750; }
+.activation-strengths article strong { display: block; margin-top: 5px; color: #29364d; font-size: 12px; }
+.activation-strengths article p { margin: 7px 0 0; color: #77849a; font-size: 9px; line-height: 1.55; }
+
+#activation-table table { font-size: 9px; }
+#activation-table th, #activation-table td { padding: 9px 8px; }
+#activation-table tr.selected { background: #f6f8ff; }
+#activation-rank-chart { display: block; width: 100%; height: 250px; margin: 16px 0 10px; cursor: crosshair; }
 
 .weight-legend { display: flex; align-items: center; gap: 7px; margin: 17px 0 13px; color: #77849a; font-size: 9px; }
 .weight-key { width: 8px; height: 8px; margin-left: 6px; border-radius: 2px; }
@@ -66,6 +81,7 @@
 @media (max-width: 760px) {
   .analysis-hero { min-height: auto; }
   .tuning-grid { grid-template-columns: 1fr; }
+  .activation-strengths { grid-template-columns: 1fr; }
   .error-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .weight-chart { grid-template-columns: 1fr; gap: 3px; }
   #boundary-chart { height: 300px; }

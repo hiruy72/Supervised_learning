@@ -48,7 +48,7 @@ function renderSummary(data) {
   });
   const d = data.dataset;
   document.getElementById("dataset-meta").innerHTML =
-    `<span class="meta-chip">${d.samples} examples</span><span class="meta-chip">${d.features} features</span><span class="meta-chip">${d.train_size} train&nbsp; / &nbsp;${d.validation_size} validation&nbsp; / &nbsp;${d.test_size} test</span><span class="meta-chip">Seed ${d.seed}</span>`;
+    `<span class="meta-chip">${d.samples} examples</span><span class="meta-chip">${d.features} features</span><span class="meta-chip">${d.train_size} development&nbsp; / &nbsp;${d.cross_validation_folds}-fold CV&nbsp; / &nbsp;${d.test_size} test</span><span class="meta-chip">Seed ${d.seed}</span>`;
   const winner = data.test.reduce((best, item) => item.f1 > best.f1 ? item : best);
   const runnerUp = data.test.find((item) => item !== winner);
   const gap = winner.f1 - runnerUp.f1;

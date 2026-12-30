@@ -20,15 +20,15 @@ const steps = [
   {
     title: "Split before fitting anything",
     eyebrow: "03 · KEEP EVALUATION FAIR",
-    description: "A fixed seed creates training, validation, and held-out test partitions. Stratification keeps both classes represented in each partition and approximately preserves their proportions.",
-    rule: "Training fits models. Validation chooses settings. Test is held back until the final report.",
-    caption: "One dataset → three disjoint sets",
+    description: "A fixed seed creates an 80% development set and a 20% held-out test set. Stratified five-fold cross-validation then rotates one validation fold while the other four folds train.",
+    rule: "Preprocessing and models fit inside each fold. The test set is held back until setting selection is complete.",
+    caption: "Development → five folds → held-out test",
   },
   {
     title: "Scale with training statistics",
     eyebrow: "04 · PUT FEATURES ON A FAIR SCALE",
-    description: "For each feature, learn its mean and population standard deviation from training rows only. Apply those same values to every partition so that validation and test data cannot influence preprocessing.",
-    rule: "z = (x − training mean) / training standard deviation. A constant training feature uses scale 1.",
+    description: "For each feature and cross-validation fold, learn its mean and population standard deviation from that fold's training rows only. Apply those same values to the validation fold. After selection, fit once on all development rows before the held-out test.",
+    rule: "z = (x − fold-training mean) / fold-training standard deviation. A constant training feature uses scale 1.",
     caption: "Explore a real training example",
   },
 ];
@@ -97,7 +97,7 @@ function renderEncodingVisual(preprocessing) {
 function renderSplitVisual(preprocessing, dataset) {
   const total = preprocessing.rows;
   const segments = preprocessing.split_counts.map((split, index) => {
-    const type = ["train", "validation", "test"][index];
+    const type = ["train", "test"][index];
     const percent = split.samples / total * 100;
     return `<div class="split-segment ${type}" style="width:${percent}%">
       <strong>${split.name}</strong><span>${split.samples} · ${percent.toFixed(0)}%</span>

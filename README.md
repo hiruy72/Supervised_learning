@@ -32,7 +32,7 @@ Open <http://localhost:8000/frontend/> in a browser. The dashboard shows validat
 
 ## Dataset and split
 
-The 569 examples are split 60% training, 20% validation, and 20% held-out test using a fixed seed of 42 and stratification. Labels are encoded explicitly as `0 = benign`, `1 = malignant`, making malignant the positive class for precision, recall, F1, and the confusion matrices. The scaler is fitted on training rows only and reused unchanged for validation and test rows. Invalid, non-finite, or shape-mismatched data is rejected rather than silently imputed.
+The 569 examples are split into 80% development data and 20% held-out test data using a fixed seed of 42 and stratification. The development portion is evaluated with stratified five-fold cross-validation: each configuration is trained on four folds and validated on the remaining fold, and results are averaged across folds. Labels are encoded explicitly as `0 = benign`, `1 = malignant`, making malignant the positive class for precision, recall, F1, and the confusion matrices. Inside every fold, the scaler is fitted on that fold's training rows only and reused unchanged for that fold's validation rows. After model selection, the scaler is fitted on all development rows and the held-out test set is evaluated once. Invalid, non-finite, or shape-mismatched data is rejected rather than silently imputed.
 
 ## Files
 

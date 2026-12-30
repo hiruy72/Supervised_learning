@@ -2,7 +2,13 @@ import numpy as np
 import pytest
 from sklearn.datasets import load_breast_cancer
 
-from supervised_learning.data import StandardScalerNumPy, load_dataset, stratified_split
+from supervised_learning.data import (
+    StandardScalerNumPy,
+    load_dataset,
+    stratified_folds,
+    stratified_holdout_split,
+    stratified_split,
+)
 from supervised_learning.metrics import classification_metrics
 from supervised_learning.models import NumPyKNN, NumPyLinearClassifier
 
@@ -94,6 +100,41 @@ def test_dataset_encodes_malignant_as_positive_class():
     assert data.target_names.tolist() == ["benign", "malignant"]
     assert data.source_target_values == {"malignant": 0, "benign": 1}
     assert np.array_equal(data.target, (original.target == malignant_index).astype(np.int8))
+
+
+def test_stratified_holdout_and_five_fold_partitions():
+    data = load_dataset()
+    X_development, X_test, y_development, y_test, _, test_indices = (
+        stratified_holdout_split(
+            data.data,
+            data.target,
+            seed=42,
+            test_size=0.20,
+            return_indices=True,
+        )
+    )
+
+    assert X_development.shape == (455, 30)
+    assert X_test.shape == (114, 30)
+    assert len(y_development) == 455
+    assert len(y_test) == 114
+    assert np.unique(y_development).tolist() == [0, 1]
+    assert np.unique(y_test).tolist() == [0, 1]
+    assert len(np.unique(test_indices)) == len(test_indices)
+
+    folds = stratified_folds(
+        X_development,
+        y_development,
+        seed=42,
+        n_splits=5,
+    )
+    assert len(folds) == 5
+
+    validation_positions = np.concatenate([
+        validation_indices for _, validation_indices in folds
+    ])
+    assert len(validation_positions) == len(X_development)
+    assert len(np.unique(validation_positions)) == len(X_development)
 
 
 def test_knn_tie_uses_nearest_neighbor_as_rule():
