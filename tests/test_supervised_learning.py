@@ -7,7 +7,6 @@ from supervised_learning.data import (
     load_dataset,
     stratified_folds,
     stratified_holdout_split,
-    stratified_split,
 )
 from supervised_learning.metrics import classification_metrics
 from supervised_learning.models import NumPyKNN, NumPyLinearClassifier
@@ -45,52 +44,49 @@ def test_scaler_rejects_invalid_inputs_and_feature_mismatch():
         scaler.fit([[1e308], [-1e308]])
 
 
-def test_stratified_split_preserves_classes_and_partitions():
+def test_stratified_holdout_preserves_original_row_indices():
     X = np.arange(100, dtype=float).reshape(50, 2)
     y = np.array([0, 1] * 25)
-    X_train, X_val, X_test, y_train, y_val, y_test = stratified_split(X, y, seed=7)
-    assert [len(part) for part in (y_train, y_val, y_test)] == [30, 10, 10]
-    assert all(np.unique(part).tolist() == [0, 1] for part in (y_train, y_val, y_test))
-    assert len(np.unique(np.concatenate((X_train, X_val, X_test))[:, 0])) == len(X)
-
-
-def test_stratified_split_can_return_original_row_indices():
-    X = np.arange(100, dtype=float).reshape(50, 2)
-    y = np.array([0, 1] * 25)
-    *_, train_indices, val_indices, test_indices = stratified_split(
-        X, y, seed=7, return_indices=True
+    X_development, X_test, y_development, y_test, development_indices, test_indices = (
+        stratified_holdout_split(X, y, seed=7, test_size=0.20, return_indices=True)
     )
-    partitions = [set(train_indices), set(val_indices), set(test_indices)]
-    assert not partitions[0] & partitions[1]
-    assert not partitions[0] & partitions[2]
-    assert not partitions[1] & partitions[2]
-    assert set.union(*partitions) == set(range(len(X)))
+
+    assert len(X_development) == 40
+    assert len(X_test) == 10
+    assert np.unique(y_development).tolist() == [0, 1]
+    assert np.unique(y_test).tolist() == [0, 1]
+    assert set(development_indices).isdisjoint(test_indices)
+    assert set(development_indices).union(test_indices) == set(range(len(X)))
 
 
-@pytest.mark.parametrize(
-    ("train_size", "val_size"),
-    [(0.0, 0.2), (0.6, 0.4), (float("nan"), 0.2), (0.6, -0.1)],
-)
-def test_stratified_split_rejects_invalid_proportions(train_size, val_size):
+@pytest.mark.parametrize("test_size", [0.0, 1.0, -0.1, float("nan")])
+def test_stratified_holdout_rejects_invalid_test_sizes(test_size):
     X = np.arange(40, dtype=float).reshape(20, 2)
     y = np.array([0, 1] * 10)
-    with pytest.raises(ValueError, match="train_size and val_size"):
-        stratified_split(X, y, train_size=train_size, val_size=val_size)
+    with pytest.raises(ValueError, match="test_size"):
+        stratified_holdout_split(X, y, test_size=test_size)
 
 
-def test_stratified_split_rejects_bad_labels_and_small_classes():
+def test_stratified_holdout_rejects_bad_labels_and_seed():
     X = np.arange(20, dtype=float).reshape(10, 2)
     with pytest.raises(ValueError, match="same number of rows"):
-        stratified_split(X, [0, 1])
+        stratified_holdout_split(X, [0, 1])
     with pytest.raises(ValueError, match="only binary labels"):
-        stratified_split(X, [0, 1] * 4 + [2, 2])
-    with pytest.raises(ValueError, match="at least three"):
-        stratified_split(X, [0] * 8 + [1] * 2)
+        stratified_holdout_split(X, [0, 1] * 4 + [2, 2])
     with pytest.raises(ValueError, match="seed"):
-        stratified_split(X, [0, 1] * 5, seed=-1)
-    X[0, 0] = np.inf
-    with pytest.raises(ValueError, match="NaN or infinite"):
-        stratified_split(X, [0, 1] * 5)
+        stratified_holdout_split(X, [0, 1] * 5, seed=-1)
+
+
+def test_stratified_folds_reject_small_classes_and_invalid_settings():
+    X = np.arange(20, dtype=float).reshape(10, 2)
+    y = np.array([0] * 5 + [1] * 5)
+
+    with pytest.raises(ValueError, match="n_splits"):
+        stratified_folds(X, y, n_splits=6)
+    with pytest.raises(ValueError, match="n_splits"):
+        stratified_folds(X, y, n_splits=1)
+    with pytest.raises(ValueError, match="seed"):
+        stratified_folds(X, y, seed=-1)
 
 
 def test_dataset_encodes_malignant_as_positive_class():
@@ -104,7 +100,7 @@ def test_dataset_encodes_malignant_as_positive_class():
 
 def test_stratified_holdout_and_five_fold_partitions():
     data = load_dataset()
-    X_development, X_test, y_development, y_test, _, test_indices = (
+    X_development, X_test, y_development, y_test, development_indices, test_indices = (
         stratified_holdout_split(
             data.data,
             data.target,
@@ -121,12 +117,16 @@ def test_stratified_holdout_and_five_fold_partitions():
     assert np.unique(y_development).tolist() == [0, 1]
     assert np.unique(y_test).tolist() == [0, 1]
     assert len(np.unique(test_indices)) == len(test_indices)
+    assert set(development_indices).isdisjoint(test_indices)
+    assert set(development_indices).union(test_indices) == set(range(len(data.target)))
 
     folds = stratified_folds(
         X_development,
         y_development,
         seed=42,
         n_splits=5,
+        return_indices=True,
+        source_indices=development_indices,
     )
     assert len(folds) == 5
 
@@ -135,6 +135,27 @@ def test_stratified_holdout_and_five_fold_partitions():
     ])
     assert len(validation_positions) == len(X_development)
     assert len(np.unique(validation_positions)) == len(X_development)
+
+    for train_indices, validation_indices in folds:
+        assert np.intersect1d(train_indices, validation_indices).size == 0
+        development_positions = np.array([
+            np.flatnonzero(development_indices == source_index)[0]
+            for source_index in validation_indices
+        ])
+        assert np.unique(y_development[development_positions]).tolist() == [0, 1]
+        assert set(validation_indices).isdisjoint(test_indices)
+
+    repeated = stratified_folds(
+        X_development,
+        y_development,
+        seed=42,
+        n_splits=5,
+        return_indices=True,
+        source_indices=development_indices,
+    )
+    for first_fold, repeated_fold in zip(folds, repeated):
+        assert np.array_equal(first_fold[0], repeated_fold[0])
+        assert np.array_equal(first_fold[1], repeated_fold[1])
 
 
 def test_knn_tie_uses_nearest_neighbor_as_rule():

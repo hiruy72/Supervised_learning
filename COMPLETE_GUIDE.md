@@ -68,8 +68,8 @@ Loaded via `sklearn.datasets.load_breast_cancer()`.
 ### Stratified Split Counts (`seed = 42`)
 | Partition | Total | Benign (`0`) | Malignant (`1`) | Malignant % | Role |
 |---|---:|---:|---:|---:|---|
-| **Training** | 341 (60%) | 214 | 127 | 37.24% | Fit scaler, store in KNN, train Linear `w, b` |
-| **Validation** | 114 (20%) | 71 | 43 | 37.72% | Compare 16 KNN + 63 Linear configs |
+| **Development** | 455 (80%) | 285 | 170 | 37.36% | Stratified five-fold cross-validation |
+| **Cross-validation fold** | about 91 validation rows | about 57 | about 34 | about 37.36% | Compare 16 KNN + 63 Linear configs |
 | **Test** | 114 (20%) | 72 | 42 | 36.84% | Final unbiased exam — evaluated **once** |
 
 ---
@@ -80,10 +80,10 @@ Loaded via `sklearn.datasets.load_breast_cancer()`.
 load_dataset()  ──►  remap labels (malignant = 1, benign = 0)
                            │
                            ▼
-     stratified_split(60% train / 20% val / 20% test, seed=42, return_indices=True)
+     stratified_holdout_split(80% development / 20% test, seed=42, return_indices=True)
                            │
                            ▼
-     Save raw copies: X_train_raw, X_test_raw (for reporting physical units)
+     stratified_folds(development, seed=42, n_splits=5)
                            │
                            ▼
      StandardScalerNumPy().fit(X_train)     ←── FIT ON TRAINING ONLY
@@ -140,7 +140,7 @@ load_dataset()  ──►  remap labels (malignant = 1, benign = 0)
 |---|---|---|---|---|
 | **Data validation** | Fail-fast exceptions on NaN/Inf/bad shapes | Catches corrupt data immediately; zero silent leakage | Caller must clean bad inputs | Silent mean imputation hides bugs & can leak stats |
 | **Positive class** | Remap `malignant = 1` | Recall/FN/TP directly track cancer detection | Differs from raw `sklearn` IDs | Keeping `malignant = 0` inverts medical meaning |
-| **Split strategy** | 60/20/20 stratified (`seed=42`) | Unbiased test set; preserves ~37% ratio; reproducible | Single-split variance | 80/20 lacks validation set; K-fold CV is 5–10× more complex |
+| **Split strategy** | 80/20 holdout + stratified five-fold CV (`seed=42`) | Reduces single-split variance; preserves a final untouched test set | Five-fold preprocessing and training is more expensive | 60/20/20 is simpler but uses a fixed validation partition |
 | **Scaling** | Z-score (`ddof=0`), train-only | Zero-centered; outlier-tolerant; matches `sklearn` | Still shifted by extreme outliers | Min-Max crushed by single outliers; RobustScaler adds complexity |
 | **Constant features** | `scale = 1.0` when `std == 0` | Prevents `0/0 = NaN` | None | Raw division crashes with `NaN`/`inf` |
 | **KNN distance** | Both Euclidean ($L_2$) and Manhattan ($L_1$) | Compares straight-line vs. outlier-resistant norms | 2× validation runs | Euclidean-only misses norm comparison |
@@ -247,15 +247,11 @@ $$w \leftarrow w - \eta \nabla_w L, \qquad b \leftarrow b - \eta \nabla_b L$$
 - **L73–L74:** Computes `(features - self.mean) / self.scale` using saved training stats only.
 - **L75–L76:** Raises `ValueError` if transformed output contains `NaN`/`inf`.
 - **L77:** Returns scaled matrix.
-- **L80–L83:** `stratified_split` validates `X` and `y`.
-- **L84:** `source_indices = np.arange(len(features))` tracks original row IDs through shuffling.
-- **L86–L89:** Validates `seed` is a non-`bool` integer in `[0, 2**32 - 1]`.
-- **L91–L99:** Validates `train_size`, `val_size` are finite floats, `> 0`, summing to `< 1`.
-- **L101–L103:** Ensures each class has `>= 3` samples.
-- **L105–L111:** Computes exact `train_count`, `remainder_count`, `validation_fraction = val_size / (1.0 - train_size)`, `validation_count`, `test_count`; checks each split has `>= 2` rows.
-- **L113–L128:** First stratified split: `train` (60%) vs `remainder` (40%), carrying `source_indices`.
-- **L129–L143:** Second stratified split: `remainder` → `val` (20% total) vs `test` (20% total).
-- **L144–L148:** Wraps sklearn stratification errors into a readable `ValueError`.
+- **Holdout helper:** `stratified_holdout_split` validates `X`, `y`, `seed`, and `test_size`, then creates an 80/20 stratified development/test split.
+- **Fold helper:** `stratified_folds` validates `X`, `y`, `seed`, `n_splits`, and optional source indices.
+- **Class minimum:** each class must contain at least `n_splits` observations.
+- **Fold construction:** `StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)` creates reproducible, class-preserving folds.
+- **Index guarantees:** training and validation indices do not overlap, every validation fold contains both classes, and every development row appears in exactly one validation fold.
 - **L150–L156:** Double-checks all 3 subsets contain both `{0, 1}`.
 - **L158–L170:** Returns 9 items when `return_indices=True`, else the 6 arrays.
 - **L173–L188:** `load_dataset()` loads `load_breast_cancer()`, looks up `"malignant"` and `"benign"` by name, validates schema, records `dataset.source_target_values`, remaps `malignant → 1`, `benign → 0`, updates `target_names = ["benign", "malignant"]`, returns `dataset`.

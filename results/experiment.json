@@ -4,6 +4,7 @@
     "dataset": "Breast Cancer Wisconsin",
     "samples": 569,
     "features": 30,
+    "cross_validation_folds": 5,
     "positive_class": "malignant",
     "negative_class": "benign",
     "train_size": 455,
@@ -1143,6 +1144,7 @@
       569,
       30
     ],
+    "cross_validation_folds": 5,
     "class_mapping": [
       {
         "class_name": "malignant",
